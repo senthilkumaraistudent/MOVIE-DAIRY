@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Movie Diary</title>
+
+  <style>
+
+    #stars span {
+  font-size: 30px;
+  cursor: pointer;
+  opacity: 0.3;
+  transition: 0.2s;
+}
+
+#stars span.active {
+  opacity: 1;
+  transform: scale(1.2);
+}
+    body {
+      margin: 0;
+      font-family: Arial;
+      background: #0f0f0f;
+      color: white;
+    }
+
+    /* WELCOME SCREEN */
+    .welcome {
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      background: linear-gradient(45deg, #000, #e50914);
+      animation: fadeIn 1s ease;
+    }
+
+    .welcome h1 {
+      font-size: 40px;
+      margin-bottom: 20px;
+    }
+
+    .welcome button {
+      padding: 12px 25px;
+      font-size: 18px;
+      border: none;
+      border-radius: 10px;
+      background: white;
+      color: black;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+
+    .welcome button:hover {
+      transform: scale(1.1);
+    }
+
+    /* MAIN APP */
+    .app {
+      display: none;
+    }
+
+    header {
+      background: #e50914;
+      padding: 15px;
+      text-align: center;
+      font-size: 24px;
+    }
+
+    .container {
+      text-align: center;
+      padding: 20px;
+    }
+
+    input, textarea {
+      width: 80%;
+      padding: 10px;
+      margin: 8px;
+      border-radius: 8px;
+      border: none;
+    }
+
+    button {
+      padding: 10px 20px;
+      border-radius: 8px;
+      border: none;
+      background: #e50914;
+      color: white;
+      cursor: pointer;
+      transition: 0.3s;
+    }
+
+    button:hover {
+      transform: scale(1.05);
+    }
+
+    .movies {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+      gap: 20px;
+      padding: 20px;
+    }
+
+    .movie {
+      background: #1c1c1c;
+      border-radius: 15px;
+      overflow: hidden;
+      animation: fadeIn 0.5s ease;
+      transition: 0.3s;
+    }
+
+    .movie:hover {
+      transform: scale(1.05);
+    }
+
+    .movie img {
+      width: 100%;
+      height: 300px;
+      object-fit: cover;
+    }
+
+    .info {
+      padding: 10px;
+    }
+
+    .delete {
+      background: #444;
+      margin-top: 10px;
+    }
+
+    .delete:hover {
+      background: red;
+    }
+
+    @keyframes fadeIn {
+      from {opacity: 0; transform: translateY(20px);}
+      to {opacity: 1; transform: translateY(0);}
+    }
+  </style>
+
+</head>
+
+<body>
+
+  <!-- WELCOME SCREEN -->
+  <div class="welcome" id="welcome">
+    <h1>🎬 Welcome to Movie Diary</h1>
+    <button onclick="enterApp()">Start</button>
+  </div>
+
+  <!-- MAIN APP -->
+  <div class="app" id="app">
+
+    <header>🎬 My Movie Diary</header>
+
+    <div class="container">
+      <input id="movie" placeholder="Movie Name">
+      <div id="stars">
+  <span onclick="setRating(1)">⭐</span>
+  <span onclick="setRating(2)">⭐</span>
+  <span onclick="setRating(3)">⭐</span>
+  <span onclick="setRating(4)">⭐</span>
+  <span onclick="setRating(5)">⭐</span>
+</div>
+      <textarea id="review" placeholder="Your review..."></textarea>
+      <input type="file" id="imageInput" accept="image/*"
+      <br>
+      <button onclick="addMovie()">Add Movie</button>
+
+      <br>
+      <input id="search" placeholder="🔍 Search..." onkeyup="searchMovie()">
+    </div>
+
+    <div class="movies" id="list"></div>
+
+  </div>
+
+  <script>
+
+    let selectedRating = 0;
+    let movies = JSON.parse(localStorage.getItem("movies")) || [];
+
+    function enterApp() {
+      document.getElementById("welcome").style.display = "none";
+      document.getElementById("app").style.display = "block";
+    }
+
+    function getPoster(title) {
+      return `https://via.placeholder.com/300x450?text=${encodeURIComponent(title)}`;
+    }
+    function setRating(rating) {
+  selectedRating = rating;
+
+  const stars = document.querySelectorAll("#stars span");
+  stars.forEach((star, index) => {
+    star.classList.toggle("active", index < rating);
+  });
+}
+
+    function addMovie() {
+  const name = document.getElementById("movie").value;
+  const rating = selectedRating;
+  const review = document.getElementById("review").value;
+  const file = document.getElementById("imageInput").files[0];
+
+  if (!name || rating === 0) {
+    alert("Enter movie name and select rating!");
+    return;
+  }
+
+  const reader = new FileReader();
+
+  reader.onload = function(e) {
+    const movie = {
+      name,
+      rating,
+      review,
+      poster: e.target.result // image from your device
+    };
+
+    movies.push(movie);
+    localStorage.setItem("movies", JSON.stringify(movies));
+    displayMovies();
+  };
+
+  if (file) {
+    reader.readAsDataURL(file);
+  } else {
+    // fallback if no image selected
+    const movie = {
+      name,
+      rating,
+      review,
+      poster: `https://via.placeholder.com/300x450?text=${encodeURIComponent(name)}`
+    };
+
+    movies.push(movie);
+    localStorage.setItem("movies", JSON.stringify(movies));
+    displayMovies();
+  }
+
+  // reset inputs
+  document.getElementById("movie").value = "";
+  document.getElementById("review").value = "";
+  document.getElementById("imageInput").value = "";
+
+  selectedRating = 0;
+  document.querySelectorAll("#stars span").forEach(s => s.classList.remove("active"));
+}
+    
+
+    function displayMovies(filtered = movies) {
+      const list = document.getElementById("list");
+      list.innerHTML = "";
+
+      filtered.forEach((m, index) => {
+        const div = document.createElement("div");
+        div.className = "movie";
+
+        div.innerHTML = `
+          <img src="${m.poster}">
+          <div class="info">
+            <h3>${m.name}</h3>
+            <p>⭐ ${m.rating}/10</p>
+            <p>${m.review}</p>
+            <button class="delete" onclick="deleteMovie(${index})">Delete</button>
+          </div>
+        `;
+
+        list.appendChild(div);
+      });
+    }
+
+    function deleteMovie(index) {
+      const confirmDelete = confirm("Are you sure you want to delete this movie?");
+      
+      if (confirmDelete) {
+        movies.splice(index, 1);
+        localStorage.setItem("movies", JSON.stringify(movies));
+        displayMovies();
+      }
+    }
+
+    function searchMovie() {
+      const search = document.getElementById("search").value.toLowerCase();
+      const filtered = movies.filter(m =>
+        m.name.toLowerCase().includes(search)
+      );
+      displayMovies(filtered);
+    }
+
+    displayMovies();
+  </script>
+
+</body>
+</html>
